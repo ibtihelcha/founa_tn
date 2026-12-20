@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1001860191088",
+    "project_id": "fir-ib",
+    "storage_bucket": "fir-ib.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1001860191088:android:79cf4de8d41b121de135b5",
+        "android_client_info": {
+          "package_name": "com.founa.tn.founa_tn"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyButB-t9BdStGE7c-9yH7fhUANpbz731Uw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
