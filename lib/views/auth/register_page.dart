@@ -41,25 +41,51 @@ class _RegisterPageState extends State<RegisterPage> {
 
     try {
       final credential = await _authService.register(
-        email: _emailController.text,
+        email: _emailController.text.trim(),
         password: _passwordController.text,
       );
 
-      // Enregistrer le nom comme nom d'affichage Firebase
-      await credential.user?.updateDisplayName(
+      final user = credential.user;
+
+      await user?.updateDisplayName(
         _nameController.text.trim(),
       );
 
+      // Envoyer l'email de vérification
+      await user?.sendEmailVerification();
+
+      // Déconnecter l'utilisateur jusqu'à la vérification
+      await _authService.logout();
+
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Compte créé avec succès !'),
-          backgroundColor: Colors.green,
-        ),
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('Vérifiez votre adresse e-mail'),
+            content: const Text(
+              'Votre compte a été créé avec succès ! '
+              'Un lien de vérification a été envoyé à votre adresse e-mail. '
+              'Veuillez consulter votre boîte de réception et cliquer sur ce lien '
+              'avant de vous connecter.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text('Compris'),
+              ),
+            ],
+          );
+        },
       );
 
-      Navigator.pop(context);
+      if (mounted) {
+        Navigator.pop(context);
+      }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
@@ -89,8 +115,8 @@ class _RegisterPageState extends State<RegisterPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Une erreur inattendue est survenue.'),
+        SnackBar(
+          content: Text('Une erreur est survenue : $e'),
         ),
       );
     } finally {
@@ -138,7 +164,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 30),
 
-                // Nom complet
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
@@ -156,7 +181,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Email
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -169,9 +193,8 @@ class _RegisterPageState extends State<RegisterPage> {
                     if (value == null || value.trim().isEmpty) {
                       return 'Veuillez saisir votre e-mail.';
                     }
-                    if (!RegExp(
-                      r'^[^@]+@[^@]+\.[^@]+$',
-                    ).hasMatch(value.trim())) {
+                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+$')
+                        .hasMatch(value.trim())) {
                       return 'Adresse e-mail invalide.';
                     }
                     return null;
@@ -179,7 +202,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Mot de passe
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
@@ -212,7 +234,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Confirmation du mot de passe
                 TextFormField(
                   controller: _confirmPasswordController,
                   obscureText: _obscureConfirmPassword,
@@ -246,7 +267,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 25),
 
-                // Bouton inscription
                 SizedBox(
                   width: double.infinity,
                   height: 50,
@@ -268,14 +288,13 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 const SizedBox(height: 18),
 
-                // Retour connexion
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: _loading
+                      ? null
+                      : () => Navigator.pop(context),
                   child: const Text(
                     'Vous avez déjà un compte ? Se connecter',
-                    style: TextStyle(
-                      color: Color(0xFF800020),
-                    ),
+                    style: TextStyle(color: Color(0xFF800020)),
                   ),
                 ),
               ],

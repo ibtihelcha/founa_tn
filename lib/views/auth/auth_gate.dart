@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 
-import '../../services/auth_service.dart';
+import '../../viewmodels/auth_viewmodel.dart';
 import '../home/home_page.dart';
 import 'login_page.dart';
 
@@ -10,10 +10,10 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final authService = AuthService();
+    final authViewModel = AuthViewModel();
 
     return StreamBuilder(
-      stream: authService.authStateChanges,
+      stream: authViewModel.authStateChanges,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -23,11 +23,13 @@ class AuthGate extends StatelessWidget {
           );
         }
 
-        if (snapshot.data != null) {
-          return const HomePage();
+        final user = snapshot.data;
+
+        if (user == null || !user.emailVerified) {
+          return const LoginPage();
         }
 
-        return const LoginPage();
+        return const HomePage();
       },
     );
   }

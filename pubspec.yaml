@@ -38,6 +38,11 @@ dependencies:
   firebase_core: 2.15.1
   firebase_auth: 4.7.2
   google_sign_in: 6.1.5
+  cloud_firestore: 4.9.0
+  image_picker: 1.0.4
+  http: 1.1.0
+  google_generative_ai: 0.4.7
+  flutter_dotenv: ^6.0.2
 
 dev_dependencies:
   flutter_test:
@@ -50,6 +55,8 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^2.0.0
 
+
+
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -60,6 +67,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+   - .env
 
   # To add assets to your application, add an assets section, like this:
   # assets:

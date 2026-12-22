@@ -36,10 +36,24 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _loading = true);
 
     try {
-      await _authService.login(
+      final credential = await _authService.login(
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
+
+      // Actualiser les informations Firebase
+      await credential.user?.reload();
+
+      final user = FirebaseAuth.instance.currentUser;
+
+      // Vérifier si l'email est confirmé
+      if (user != null && !user.emailVerified) {
+        await _showEmailVerificationDialog(user);
+
+        await _authService.logout();
+
+        return;
+      }
 
       if (!mounted) return;
 
@@ -90,6 +104,63 @@ class _LoginPageState extends State<LoginPage> {
         setState(() => _loading = false);
       }
     }
+  }
+
+  // Dialogue de vérification email avec possibilité de renvoi
+  Future<void> _showEmailVerificationDialog(User user) async {
+    if (!mounted) return;
+
+    bool emailSent = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Email non vérifié'),
+          content: const Text(
+            'Votre adresse email n\'est pas encore vérifiée. '
+            'Veuillez consulter votre boîte de réception et cliquer '
+            'sur le lien de vérification avant de vous connecter.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: const Text('Plus tard'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await user.sendEmailVerification();
+                  emailSent = true;
+                } catch (e) {
+                  emailSent = false;
+                }
+
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                }
+              },
+              child: const Text('Renvoyer l\'email'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          emailSent
+              ? 'Email de vérification envoyé avec succès.'
+              : 'Veuillez vérifier votre adresse email.',
+        ),
+      ),
+    );
   }
 
   // Connexion avec Google
@@ -218,17 +289,15 @@ class _LoginPageState extends State<LoginPage> {
 
                 const SizedBox(height: 30),
 
-                // Adresse e-mail
+                // Adresse email
                 TextFormField(
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
-
                   decoration: const InputDecoration(
                     labelText: 'Adresse e-mail',
                     prefixIcon: Icon(Icons.email),
                     border: OutlineInputBorder(),
                   ),
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return 'Veuillez saisir votre e-mail';
@@ -250,28 +319,23 @@ class _LoginPageState extends State<LoginPage> {
                 TextFormField(
                   controller: _passwordController,
                   obscureText: _obscurePassword,
-
                   decoration: InputDecoration(
                     labelText: 'Mot de passe',
                     prefixIcon: const Icon(Icons.lock),
-
                     suffixIcon: IconButton(
                       icon: Icon(
                         _obscurePassword
                             ? Icons.visibility
                             : Icons.visibility_off,
                       ),
-
                       onPressed: () {
                         setState(() {
                           _obscurePassword = !_obscurePassword;
                         });
                       },
                     ),
-
                     border: const OutlineInputBorder(),
                   ),
-
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Veuillez saisir votre mot de passe';
@@ -284,10 +348,8 @@ class _LoginPageState extends State<LoginPage> {
                 // Mot de passe oublié
                 Align(
                   alignment: Alignment.centerRight,
-
                   child: TextButton(
                     onPressed: _loading ? null : _openForgotPassword,
-
                     child: const Text(
                       'Mot de passe oublié ?',
                       style: TextStyle(
@@ -304,15 +366,12 @@ class _LoginPageState extends State<LoginPage> {
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-
                   child: ElevatedButton(
                     onPressed: _loading ? null : _login,
-
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF800020),
                       foregroundColor: Colors.white,
                     ),
-
                     child: _loading
                         ? const CircularProgressIndicator(
                             color: Colors.white,
@@ -327,16 +386,13 @@ class _LoginPageState extends State<LoginPage> {
                 const Row(
                   children: [
                     Expanded(child: Divider()),
-
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12),
-
                       child: Text(
                         'OU',
                         style: TextStyle(color: Colors.grey),
                       ),
                     ),
-
                     Expanded(child: Divider()),
                   ],
                 ),
@@ -347,32 +403,25 @@ class _LoginPageState extends State<LoginPage> {
                 SizedBox(
                   width: double.infinity,
                   height: 50,
-
                   child: OutlinedButton(
                     onPressed: _loading ? null : _loginWithGoogle,
-
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.black87,
                       side: const BorderSide(color: Colors.grey),
-
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-
-                    child: Row(
+                    child: const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.g_mobiledata,
                           size: 30,
                           color: Colors.blue,
                         ),
-
-                        const SizedBox(width: 12),
-
-                        const Text(
+                        SizedBox(width: 12),
+                        Text(
                           'Continuer avec Google',
                           style: TextStyle(
                             fontSize: 15,
@@ -389,7 +438,6 @@ class _LoginPageState extends State<LoginPage> {
                 // Bouton inscription
                 TextButton(
                   onPressed: _loading ? null : _openRegister,
-
                   child: const Text(
                     'Pas encore de compte ? Inscrivez-vous',
                     style: TextStyle(
